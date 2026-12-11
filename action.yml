@@ -7,7 +7,7 @@ branding:
 
 inputs:
   path:
-    description: "Path(s) to MCP config JSON file(s) or directory to audit (defaults to auto-discovery)."
+    description: "Path to an MCP config JSON file or directory to audit (defaults to auto-discovery)."
     required: false
     default: ""
   probe:
@@ -26,33 +26,49 @@ inputs:
     description: "Optional output path to write a SARIF 2.1.0 report for GitHub Code Scanning."
     required: false
     default: ""
+  ignore:
+    description: "Optional comma-separated list of rule IDs to suppress (e.g. MCP001,TOOL008)."
+    required: false
+    default: ""
 
 runs:
   using: "composite"
   steps:
+    - name: Set up Node.js 22
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      with:
+        node-version: "22"
+
     - name: Run mcp-audit
       shell: bash
+      env:
+        MCP_AUDIT_PROBE: ${{ inputs.probe }}
+        MCP_AUDIT_PATH: ${{ inputs.path }}
+        MCP_AUDIT_LOCKFILE: ${{ inputs.lockfile }}
+        MCP_AUDIT_FAIL_ON: ${{ inputs.fail-on }}
+        MCP_AUDIT_SARIF_FILE: ${{ inputs.sarif-file }}
+        MCP_AUDIT_IGNORE: ${{ inputs.ignore }}
       run: |
         CMD="scan"
-        if [ "${{ inputs.probe }}" = "true" ]; then
+        if [ "$MCP_AUDIT_PROBE" = "true" ]; then
           CMD="probe"
         fi
 
         ARGS=()
-        if [ -n "${{ inputs.path }}" ]; then
-          ARGS+=("${{ inputs.path }}")
+        if [ -n "$MCP_AUDIT_PATH" ]; then
+          ARGS+=("$MCP_AUDIT_PATH")
         fi
-        if [ -n "${{ inputs.lockfile }}" ]; then
-          ARGS+=("--lockfile" "${{ inputs.lockfile }}")
+        if [ -n "$MCP_AUDIT_LOCKFILE" ]; then
+          ARGS+=("--lockfile" "$MCP_AUDIT_LOCKFILE")
         fi
-        if [ -n "${{ inputs.fail-on }}" ]; then
-          ARGS+=("--fail-on" "${{ inputs.fail-on }}")
+        if [ -n "$MCP_AUDIT_FAIL_ON" ]; then
+          ARGS+=("--fail-on" "$MCP_AUDIT_FAIL_ON")
+        fi
+        if [ -n "$MCP_AUDIT_IGNORE" ]; then
+          ARGS+=("--ignore" "$MCP_AUDIT_IGNORE")
+        fi
+        if [ -n "$MCP_AUDIT_SARIF_FILE" ]; then
+          ARGS+=("--sarif-file" "$MCP_AUDIT_SARIF_FILE")
         fi
 
-        if [ -n "${{ inputs.sarif-file }}" ]; then
-          node "${{ github.action_path }}/src/cli.ts" "$CMD" "${ARGS[@]}" --format sarif > "${{ inputs.sarif-file }}" || EXIT_CODE=$?
-          node "${{ github.action_path }}/src/cli.ts" "$CMD" "${ARGS[@]}" || true
-          exit "${EXIT_CODE:-0}"
-        else
-          node "${{ github.action_path }}/src/cli.ts" "$CMD" "${ARGS[@]}"
-        fi
+        node --disable-warning=ExperimentalWarning "$GITHUB_ACTION_PATH/src/cli.ts" "$CMD" "${ARGS[@]}"

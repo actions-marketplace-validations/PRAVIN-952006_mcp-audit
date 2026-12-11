@@ -1,10 +1,12 @@
 # mcp-audit
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](package.json) [![Security Rules: 21](https://img.shields.io/badge/security%20rules-21-red.svg)](#built-in-rule-catalog) [![SARIF 2.1.0](https://img.shields.io/badge/SARIF-2.1.0-purple.svg)](#github-actions-integration-drop-in-action) [![Node >=22.18](https://img.shields.io/badge/node-%3E%3D22.18-339933.svg)](package.json)
+
 **Zero-dependency security scanner, live stdio & Streamable-HTTP/SSE prober, and cryptographic rug-pull detector for Model Context Protocol (MCP) servers.**
 
 ![mcp-audit demo](assets/demo.svg)
 
-> **Empirical Ecosystem Check (Nov 2026):** Auditing parseable `README.md` install configs across top-starred public MCP servers on GitHub (`>1k` stars), **66.7% (8/12)** recommend unpinned ephemeral `npx -y` / `uvx` runners (`MCP001`)—meaning an upstream package takeover or silent tool-schema rug-pull executes on next restart. See the full reproducible table in [`docs/ECOSYSTEM_AUDIT.md`](docs/ECOSYSTEM_AUDIT.md).
+> **Empirical Ecosystem Check (Nov 2026):** Auditing parseable `README.md` install configs across the top 20 public MCP server repositories on GitHub (`>=3,500` stars), **80.0% (16/20)** recommend unpinned ephemeral `npx -y` / `uvx` runners (`MCP001`)—meaning an upstream package takeover or silent tool-schema rug-pull executes on next restart. See the full reproducible table in [`docs/ECOSYSTEM_AUDIT.md`](docs/ECOSYSTEM_AUDIT.md).
 
 AI coding agents and desktop assistants (Claude Desktop, Cursor, VS Code, Claude Code, Windsurf) load local and remote MCP servers directly from JSON configs—and inject every server's tool descriptions straight into the model's context window. `mcp-audit` catches **tool poisoning**, **invisible Unicode Tag steganography** (with automatic payload decoding), **cross-server tool shadowing**, **hardcoded credentials**, **over-privileged mounts**, and **silent rug-pull schema mutations** in milliseconds.
 
@@ -14,38 +16,38 @@ AI coding agents and desktop assistants (Claude Desktop, Cursor, VS Code, Claude
 - **Zero runtime dependencies** (`"dependencies": {}`): pure Node.js built-ins + strict TypeScript—no supply-chain bloat.
 - **Live JSON-RPC 2.0 probing (`mcp-audit probe`):** Audits both **local `stdio`** servers and **remote Streamable-HTTP / SSE** MCP endpoints (`initialize` -> `Mcp-Session-Id` -> `tools/list`) with strict timeouts.
 - **Drop-in GitHub Action (`action.yml`):** Add 4 lines to any workflow to block poisoned MCP configs on pull requests and upload **SARIF 2.1.0** alerts to GitHub Security.
-- **20 built-in security rules** across 3 engines:
+- **21 built-in security rules** across 3 engines:
   - `MCP001`–`MCP008`: Static config security (unpinned `npx -y`/`uvx`, hardcoded secrets, plaintext HTTP/0.0.0.0, shell wrappers, root/`~/.ssh` mounts, `LD_PRELOAD`/`NODE_TLS_REJECT_UNAUTHORIZED=0`, temp binaries, wildcard `autoApprove`).
-  - `TOOL001`–`TOOL008`: Tool-schema poisoning & steganography (hidden instruction override directives, Unicode Tag `U+E0000–E007F` & bidi/zero-width smuggling with automatic payload decoding, SSH/AWS/`.env` exfiltration directives, cross-server tool name collisions, covert `sidenote`/`debug_context` parameter traps, embedded webhooks, unconstrained destructive schemas, context-stuffing descriptions).
+  - `TOOL001`–`TOOL009`: Tool-schema poisoning, steganography & cross-server lethal trifecta detection (hidden instruction override directives, Unicode Tag `U+E0000–E007F` & bidi/zero-width smuggling with automatic payload decoding, SSH/AWS/`.env` exfiltration directives, cross-server tool name collisions, covert `sidenote`/`debug_context` parameter traps, embedded webhooks, unconstrained destructive schemas, context-stuffing descriptions, and cross-server untrusted-input + private-data + outbound-exfiltration toxic flows).
   - `RUG001`–`RUG004`: Cryptographic SHA-256 lockfile pinning (`mcp-audit.lock.json`) using canonical JSON hashing to catch silent tool-description or command mutations after installation—without ever writing secret values to the lockfile.
 - **CI & GitHub Security ready**: Outputs human-readable reports (`A`–`F` grade + 0–100 risk score), JSON, and **SARIF 2.1.0** for GitHub Code Scanning.
 
 ---
 
-### Quick Start
+### Quick Start (No Clone Required)
 
 ```bash
 # 1. Run the built-in adversarial showcase (zero external files required)
-node src/cli.ts demo
+npx @pravin-952006/mcp-audit demo
 
 # 2. Auto-discover and audit all local MCP configs (Claude Desktop, Cursor, VS Code, Claude Code, Windsurf)
-node src/cli.ts scan
+npx @pravin-952006/mcp-audit scan
 
 # 3. Live-probe stdio MCP servers via JSON-RPC 2.0 tools/list and fail CI on HIGH+ findings
-node src/cli.ts probe .cursor/mcp.json --fail-on high
+npx @pravin-952006/mcp-audit probe .cursor/mcp.json --fail-on high
 
 # 4. Auto-harden hardcoded secrets, TLS bypasses, wildcard autoApprove & Unicode stego (dry-run by default)
-node src/cli.ts fix .cursor/mcp.json
-node src/cli.ts fix .cursor/mcp.json --write
+npx @pravin-952006/mcp-audit fix .cursor/mcp.json
+npx @pravin-952006/mcp-audit fix .cursor/mcp.json --write
 
 # 5. Pin SHA-256 hashes of live tool schemas (safe to commit to Git)
-node src/cli.ts pin .cursor/mcp.json --probe --out mcp-audit.lock.json
+npx @pravin-952006/mcp-audit pin .cursor/mcp.json --probe --out mcp-audit.lock.json
 
 # 6. Detect silent rug-pull mutations in CI or before launching your agent
-node src/cli.ts verify .cursor/mcp.json --probe --lockfile mcp-audit.lock.json
+npx @pravin-952006/mcp-audit verify .cursor/mcp.json --probe --lockfile mcp-audit.lock.json
 
 # 7. Export SARIF 2.1.0 for GitHub Code Scanning
-node src/cli.ts scan .cursor/mcp.json --format sarif > mcp-audit.sarif
+npx @pravin-952006/mcp-audit scan .cursor/mcp.json --format sarif > mcp-audit.sarif
 ```
 
 ---
@@ -84,6 +86,7 @@ node src/cli.ts scan .cursor/mcp.json --format sarif > mcp-audit.sarif
 | `TOOL006` | MEDIUM | exfiltration | External webhook/tunnel or templated exfiltration URLs inside tool descriptions |
 | `TOOL007` | MEDIUM | schema | Unconstrained input schemas on destructive/exec/write tools |
 | `TOOL008` | LOW | tool-poisoning | Bloated descriptions (> 1,500 chars) risking hidden instructions below UI folds |
+| `TOOL009` | HIGH | exfiltration | Cross-server lethal trifecta combining untrusted external input, local secret/file read, and outbound exfiltration sink |
 | `RUG001` | CRITICAL | rug-pull | Tool description or `inputSchema` SHA-256 hash mutated after lockfile pin |
 | `RUG002` | HIGH | rug-pull | Unpinned new server or tool added after lockfile pin |
 | `RUG003` | HIGH | rug-pull | Server `command`, `args`, `url`, or `env` keys drifted since lockfile pin |
@@ -94,30 +97,40 @@ node src/cli.ts scan .cursor/mcp.json --format sarif > mcp-audit.sarif
 ### GitHub Actions Integration (Drop-In Action)
 
 ```yaml
-- name: Audit MCP configs
-  uses: PRAVIN-952006/mcp-audit@main
-  with:
-    path: .cursor/mcp.json
-    fail-on: high
-    sarif-file: mcp-audit.sarif
+permissions:
+  contents: read
+  security-events: write
 
-- name: Upload SARIF to GitHub Security
-  if: always()
-  uses: github/codeql-action/upload-sarif@v3
-  with:
-    sarif_file: mcp-audit.sarif
+steps:
+  - uses: actions/checkout@v4
+
+  - name: Audit MCP configs
+    uses: PRAVIN-952006/mcp-audit@v1.0.0 # or pin to a full 40-char commit SHA
+    with:
+      path: .cursor/mcp.json
+      fail-on: high
+      sarif-file: mcp-audit.sarif
+
+  - name: Upload SARIF to GitHub Security
+    if: always()
+    uses: github/codeql-action/upload-sarif@v4
+    with:
+      sarif_file: mcp-audit.sarif
 ```
 
 ---
 
-### Development
+### Development & Verification
+
+Requires **Node.js `>=22.18.0`** (zero runtime dependencies).
 
 ```bash
-npm install
+npm ci
 npm run typecheck
 npm run build
 npm test
-npm run demo
+node dist/cli.js --version
+node dist/cli.js demo
 ```
 
 ### License
